@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Research Workstation Build Guide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f5f5f4; /* Stone 100 */
+            color: #1c1917; /* Stone 900 */
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+
+        .component-card {
+            transition: all 0.3s ease;
+        }
+        
+        .component-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .active-component {
+            border-left: 4px solid #0ea5e9; /* Sky 500 */
+            background-color: #ffffff;
+        }
+
+        .inactive-component {
+            border-left: 4px solid transparent;
+            background-color: #fafaf9; /* Stone 50 */
+            opacity: 0.8;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Custom Scrollbar for component list */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #d6d3d1; 
+            border-radius: 3px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #a8a29e; 
+        }
+    </style>
+    <!-- Chosen Palette: Academic Slate (Warm neutrals with technical blue/amber accents) -->
+    <!-- Application Structure Plan: 
+         1. Hero Section: Sets the context (Research/ML build).
+         2. The Build Explorer: A split-screen interactive dashboard. Left side lists components, Right side details the selected component (Rec vs Alt). This allows linear or random access exploration.
+         3. The GPU Spotlight: A dedicated section comparing 3060 vs 4060, as this is critical for ML/CUDA.
+         4. Budget Visualizer: A Chart.js donut chart showing cost distribution with a toggle for Low/High estimates to manage expectations.
+         5. Strategy Guide: A "Must Have" vs "Save Here" interactive priority list to summarize the purchasing strategy. 
+    -->
+    <!-- Visualization & Content Choices:
+         1. Build Explorer: Text + Icon cards. Goal: Organize complex part list. Interaction: Click to reveal details.
+         2. GPU Spotlight: Comparison Cards. Goal: Compare specific trade-offs (VRAM vs Speed).
+         3. Budget Chart: Chart.js Donut. Goal: visualize relative costs. Interaction: Toggle cost basis. Justification: Users need to see where the bulk of money goes (GPU/CPU).
+         4. Priority Pyramid: Flexbox Layout. Goal: Strategy synthesis. 
+         CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. 
+    -->
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navigation / Header -->
+    <header class="bg-white border-b border-stone-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <i class="fa-solid fa-microchip text-sky-600 text-xl"></i>
+                <h1 class="text-xl font-bold text-stone-800">Research Rig Architect</h1>
+            </div>
+            <div class="text-sm font-medium text-stone-500 hidden sm:block">
+                Optimization • Simulations • Machine Learning
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-12">
+
+        <!-- Introduction -->
+        <section class="text-center max-w-3xl mx-auto">
+            <h2 class="text-3xl font-bold text-stone-900 mb-4">Optimized for Computation</h2>
+            <p class="text-lg text-stone-600 leading-relaxed">
+                This interactive guide breaks down a PC build specifically capable of handling 
+                <strong>heavy simulations, data preparation, and CUDA-accelerated workloads</strong>. 
+                Explore the components below to understand the "Sweet Spot" choices for a budget of approximately $1,000 (41k–57k EGP).
+            </p>
+        </section>
+
+        <!-- Interactive Build Explorer -->
+        <section id="build-explorer" class="bg-white rounded-xl shadow-sm border border-stone-200 overflow-hidden">
+            <div class="p-6 border-b border-stone-100 bg-stone-50">
+                <h3 class="text-xl font-bold text-stone-800">Component Explorer</h3>
+                <p class="text-stone-500 text-sm mt-1">Select a component category on the left to view specific recommendations and research rationale.</p>
+            </div>
+            
+            <div class="flex flex-col lg:flex-row h-[600px] lg:h-[550px]">
+                <!-- Component List (Left) -->
+                <div class="w-full lg:w-1/3 border-r border-stone-100 overflow-y-auto custom-scroll bg-stone-50 p-2 space-y-2" id="component-list">
+                    <!-- JS will populate this -->
+                </div>
+
+                <!-- Component Details (Right) -->
+                <div class="w-full lg:w-2/3 p-6 overflow-y-auto relative bg-white" id="component-detail-view">
+                    <!-- JS will populate this -->
+                    <div class="flex flex-col items-center justify-center h-full text-stone-400">
+                        <i class="fa-solid fa-arrow-left text-4xl mb-4 hidden lg:block"></i>
+                        <i class="fa-solid fa-arrow-up text-4xl mb-4 lg:hidden"></i>
+                        <p>Select a component to view details</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Deep Dive: GPU Strategy -->
+        <section class="grid md:grid-cols-2 gap-8 items-center bg-stone-900 text-stone-100 rounded-2xl p-8 shadow-lg">
+            <div>
+                <div class="inline-block bg-sky-900 text-sky-200 text-xs font-bold px-3 py-1 rounded-full mb-4">CRITICAL DECISION</div>
+                <h3 class="text-2xl font-bold mb-4">The CUDA Dilemma: RTX 3060 vs 4060</h3>
+                <p class="text-stone-300 mb-6">
+                    For general gaming, newer is usually better. But for <strong>Machine Learning research</strong>, Video RAM (VRAM) is king. 
+                    This build recommends the RTX 3060 for specific reasons tied to your workflow.
+                </p>
+                <div class="flex space-x-4">
+                    <button onclick="updateGPUView('3060')" id="btn-3060" class="px-4 py-2 rounded-lg bg-sky-600 text-white font-medium hover:bg-sky-500 transition">Why RTX 3060?</button>
+                    <button onclick="updateGPUView('4060')" id="btn-4060" class="px-4 py-2 rounded-lg bg-stone-700 text-stone-300 font-medium hover:bg-stone-600 transition">Why RTX 4060?</button>
+                </div>
+            </div>
+            <div class="bg-stone-800 p-6 rounded-xl border border-stone-700 h-full flex flex-col justify-center">
+                <div id="gpu-content" class="fade-in">
+                    <!-- Dynamic GPU Content -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Budget Visualization -->
+        <section class="bg-white rounded-xl shadow-sm border border-stone-200 p-6">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+                <div>
+                    <h3 class="text-xl font-bold text-stone-800">Budget Allocation</h3>
+                    <p class="text-stone-500 text-sm">See where your money goes. Toggle between budget-friendly deals and premium market prices.</p>
+                </div>
+                <div class="mt-4 md:mt-0 flex items-center bg-stone-100 rounded-lg p-1">
+                    <button id="budget-low-btn" onclick="setBudgetMode('low')" class="px-4 py-1.5 rounded-md text-sm font-medium transition-all shadow-sm bg-white text-stone-800">Lowest Estimates</button>
+                    <button id="budget-high-btn" onclick="setBudgetMode('high')" class="px-4 py-1.5 rounded-md text-sm font-medium transition-all text-stone-500 hover:text-stone-700">Highest Estimates</button>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-3 gap-8">
+                <!-- Chart -->
+                <div class="lg:col-span-1 flex flex-col justify-center">
+                    <div class="chart-container">
+                        <canvas id="budgetChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Analysis Text -->
+                <div class="lg:col-span-2 flex flex-col justify-center space-y-6">
+                    <div class="bg-sky-50 p-4 rounded-lg border border-sky-100">
+                        <div class="flex justify-between items-end mb-2">
+                            <span class="text-stone-600 font-medium">Estimated Total</span>
+                            <span id="total-price-display" class="text-3xl font-bold text-sky-700">~41,000 EGP</span>
+                        </div>
+                        <div class="w-full bg-sky-200 h-2 rounded-full overflow-hidden">
+                            <div id="price-bar" class="bg-sky-500 h-full transition-all duration-500" style="width: 70%"></div>
+                        </div>
+                        <p class="text-xs text-sky-600 mt-2 text-right">Approx $820 - $1,200 USD</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="p-4 border border-stone-200 rounded-lg">
+                            <h4 class="font-bold text-stone-800 mb-2"><i class="fa-solid fa-piggy-bank text-amber-500 mr-2"></i>Where to Save</h4>
+                            <ul class="text-sm text-stone-600 space-y-2 list-disc list-inside">
+                                <li><strong>Motherboard:</strong> Avoid RGB/OC features.</li>
+                                <li><strong>Case:</strong> Aesthetic doesn't compute. Get mesh.</li>
+                                <li><strong>PSU:</strong> Bronze efficiency is sufficient.</li>
+                                <li><strong>RAM/SSD:</strong> Brand matters less than specs.</li>
+                            </ul>
+                        </div>
+                        <div class="p-4 border border-stone-200 rounded-lg bg-stone-50">
+                            <h4 class="font-bold text-stone-800 mb-2"><i class="fa-solid fa-shield-halved text-red-500 mr-2"></i>Where NOT to Save</h4>
+                            <ul class="text-sm text-stone-600 space-y-2 list-disc list-inside">
+                                <li><strong>GPU:</strong> CUDA cores & 12GB VRAM are vital.</li>
+                                <li><strong>Capacity:</strong> < 32GB RAM or < 1TB SSD will bottleneck research.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Final Checklist Summary -->
+        <section class="bg-stone-800 text-stone-300 rounded-xl p-8 text-center">
+            <h3 class="text-xl font-bold text-white mb-4">Ready to Build?</h3>
+            <p class="mb-6 max-w-2xl mx-auto">
+                This configuration prioritizes functional research capability over gaming aesthetics. 
+                With the <strong>i5-14400F</strong> and <strong>RTX 3060 12GB</strong>, you are hitting the sweet spot of price-to-performance for scientific workloads.
+            </p>
+            <div class="inline-flex items-center space-x-2 text-sm text-stone-400">
+                <i class="fa-solid fa-check-circle text-green-500"></i>
+                <span>All prices are estimates in EGP and subject to local availability.</span>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-stone-100 border-t border-stone-200 py-8 mt-8">
+        <div class="max-w-7xl mx-auto px-4 text-center text-stone-500 text-sm">
+            <p>&copy; 2025 Research PC Guide. Generated based on provided analysis.</p>
+        </div>
+    </footer>
+
+    <!-- Logic -->
+    <script>
+        // --- Data Definitions ---
+        const components = [
+            {
+                id: 'cpu',
+                icon: 'fa-microchip',
+                name: 'Processor (CPU)',
+                summary: 'The logic center. High core count matters for simulations.',
+                rec: {
+                    model: 'Intel Core i5-14400F',
+                    price: '7,950 EGP',
+                    desc: '10 cores / 16 threads. Solid for data prep and general compute. "F" means no integrated graphics (saves money).',
+                    isRec: true
+                },
+                alt: {
+                    model: 'Intel Core i5-12600KF',
+                    price: '9,000 EGP',
+                    desc: 'Older gen, often backordered. Only worth it on steep discount.'
+                },
+                comment: 'For a research-first build, the 14400F is the sweet spot: enough CPU for heavy workloads without wasting money on higher tiers.'
+            },
+            {
+                id: 'cooler',
+                icon: 'fa-snowflake',
+                name: 'CPU Cooler',
+                summary: 'Keeps the i5 cool during long training runs.',
+                rec: {
+                    model: 'DeepCool AG400 Plus',
+                    price: '1,700 EGP',
+                    desc: 'Tower cooler with dual fans. Capable of handling the i5 at full load.',
+                    isRec: true
+                },
+                alt: {
+                    model: 'DeepCool AK400 / AG400 BK ARGB',
+                    price: 'Varies',
+                    desc: 'Performance differences are small. Pick whatever is in stock.'
+                },
+                comment: 'They’re perfectly fine for hours-long runs of code, simulations, and training. Stock settings are assumed.'
+            },
+            {
+                id: 'mobo',
+                icon: 'fa-diagram-project',
+                name: 'Motherboard',
+                summary: 'B760 Platform. Connectivity and Power Delivery.',
+                rec: {
+                    model: 'Any Reputable B760',
+                    price: '4,000 - 8,000 EGP',
+                    desc: 'Look for: 4 RAM slots (for 64GB upgrade), PCIe 4.0 M.2 slots, and VRM heatsinks.',
+                    isRec: true
+                },
+                alt: {
+                    model: 'DDR4 vs DDR5',
+                    price: 'Varies',
+                    desc: 'If DDR5 is too expensive, a DDR4 board is absolutely fine.'
+                },
+                comment: 'Don\'t overpay for "Gaming" aesthetics. Focus on the slot count and chipset.'
+            },
+            {
+                id: 'ram',
+                icon: 'fa-memory',
+                name: 'RAM (Memory)',
+                summary: '32 GB Minimum. Crucial for large datasets.',
+                rec: {
+                    model: 'Crucial 32 GB DDR4 3200 (2×16)',
+                    price: '8,800 EGP',
+                    desc: 'Standard speed, high capacity. The most important factor is the 32GB volume.',
+                    isRec: true
+                },
+                alt: {
+                    model: 'Corsair Vengeance LPX 32 GB',
+                    price: '3,500 EGP (Rare)',
+                    desc: 'Cheaper listings exist but are frequently sold out.'
+                },
+                comment: '32 GB is the right minimum for ML and running multiple tools. Don\'t overpay for tiny speed gains (e.g., 3600MHz vs 3200MHz).'
+            },
+            {
+                id: 'gpu',
+                icon: 'fa-vr-cardboard',
+                name: 'Graphics Card',
+                summary: 'The Engine. CUDA cores and VRAM are essential.',
+                rec: {
+                    model: 'RTX 3060 12 GB',
+                    price: '15,500 EGP',
+                    desc: '12 GB VRAM is the killer feature for Machine Learning batch sizes.',
+                    isRec: true
+                },
+                alt: {
+                    model: 'RTX 4060 8 GB',
+                    price: 'Similar',
+                    desc: 'Faster core, but less VRAM (8GB). Often backordered.'
+                },
+                comment: 'You MUST have CUDA. The 3060 12GB is the safer, more practical choice for research due to higher memory buffer.'
+            },
+            {
+                id: 'ssd',
+                icon: 'fa-hard-drive',
+                name: 'Storage (SSD)',
+                summary: '1 TB NVMe Gen4. Fast loading speeds.',
+                rec: {
+                    model: 'Kingston KC3000 1 TB',
+                    price: '6,600 - 10k EGP',
+                    desc: 'High speed Gen4. Great for reading large datasets repeatedly.',
+                    isRec: true
+                },
+                alt: {
+                    model: 'Samsung 980 Pro 1 TB',
+                    price: 'Varies',
+                    desc: 'Excellent alternative if found cheaper.'
+                },
+                comment: 'Gen4 NVMe is worth it for data loading. You can always add a slow HDD later for archiving results.'
+            },
+            {
+                id: 'psu',
+                icon: 'fa-plug',
+                name: 'Power Supply',
+                summary: '650W Bronze. Reliability over efficiency rating.',
+                rec: {
+                    model: 'COUGAR VTE X2 650W Bronze',
+                    price: '2,100 EGP',
+                    desc: 'Sufficient headroom for i5 + 3060.',
+                    isRec: true
+                },
+                alt: {
+                    model: 'Segotep GN650W Gold',
+                    price: 'Varies',
+                    desc: 'Slightly higher efficiency (less heat), nice if price is close.'
+                },
+                comment: 'Bronze vs Gold doesn’t affect performance. Stick to reputable brands and at least 650W.'
+            },
+            {
+                id: 'case',
+                icon: 'fa-box',
+                name: 'Chassis',
+                summary: 'Mid-tower Mesh. Airflow is priority #1.',
+                rec: {
+                    model: 'Cooler Master TD500 Mesh V2',
+                    price: 'Varies',
+                    desc: 'Excellent airflow to keep components cool during long simulations.',
+                    isRec: true
+                },
+                alt: {
+                    model: 'Generic Mesh Case',
+                    price: '1,500 - 4,000 EGP',
+                    desc: 'Any case with a mesh front + 3 fans works.'
+                },
+                comment: 'Airflow > Aesthetics. Your workloads are hot. Don\'t buy a glass "aquarium" case without airflow.'
+            }
+        ];
+
+        // --- Budget Data ---
+        // Low and High estimates for each category in EGP
+        const budgetData = {
+            labels: ['CPU', 'Cooler', 'Motherboard', 'RAM', 'GPU', 'SSD', 'PSU', 'Case'],
+            low: [7950, 1700, 4000, 3500, 15500, 6600, 2100, 1500],
+            high: [7950, 1700, 8000, 8800, 15500, 10000, 4000, 4000]
+        };
+
+        let currentBudgetMode = 'low';
+        let budgetChartInstance = null;
+
+        // --- Init Functions ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderComponentList();
+            renderComponentDetail(components[0].id); // Select first by default
+            initBudgetChart();
+            updateTotalDisplay();
+            updateGPUView('3060'); // Default GPU view
+        });
+
+        // --- Component Explorer Logic ---
+        function renderComponentList() {
+            const listContainer = document.getElementById('component-list');
+            listContainer.innerHTML = components.map(comp => `
+                <div onclick="renderComponentDetail('${comp.id}')" 
+                     id="comp-btn-${comp.id}"
+                     class="component-card cursor-pointer p-4 rounded-lg flex items-center space-x-4 inactive-component hover:bg-white mb-2 mx-1">
+                    <div class="w-10 h-10 rounded-full bg-stone-200 flex items-center justify-center text-stone-600 flex-shrink-0">
+                        <i class="fa-solid ${comp.icon}"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-stone-800 text-sm">${comp.name}</h4>
+                        <p class="text-xs text-stone-500 truncate w-32 md:w-48">${comp.rec.model}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderComponentDetail(id) {
+            // Update List Highlighting
+            components.forEach(c => {
+                const el = document.getElementById(`comp-btn-${c.id}`);
+                if(c.id === id) {
+                    el.classList.remove('inactive-component');
+                    el.classList.add('active-component', 'shadow-sm');
+                } else {
+                    el.classList.add('inactive-component');
+                    el.classList.remove('active-component', 'shadow-sm');
+                }
+            });
+
+            // Render Detail View
+            const comp = components.find(c => c.id === id);
+            const detailContainer = document.getElementById('component-detail-view');
+            
+            detailContainer.innerHTML = `
+                <div class="fade-in h-full flex flex-col">
+                    <div class="flex items-start justify-between mb-6">
+                        <div>
+                            <h3 class="text-2xl font-bold text-stone-800">${comp.name}</h3>
+                            <p class="text-stone-500">${comp.summary}</p>
+                        </div>
+                        <i class="fa-solid ${comp.icon} text-4xl text-stone-200"></i>
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-6 mb-6">
+                        <!-- Recommended Card -->
+                        <div class="border-2 border-sky-100 bg-sky-50 rounded-xl p-5 relative">
+                            <div class="absolute -top-3 left-4 bg-sky-500 text-white text-xs font-bold px-2 py-1 rounded shadow-sm">
+                                RECOMMENDED
+                            </div>
+                            <h4 class="font-bold text-sky-900 text-lg mt-2">${comp.rec.model}</h4>
+                            <p class="text-sky-700 font-mono text-sm mb-3 font-bold">${comp.rec.price}</p>
+                            <p class="text-sm text-stone-600 leading-relaxed">${comp.rec.desc}</p>
+                        </div>
+
+                        <!-- Alternative Card -->
+                        <div class="border border-stone-200 bg-white rounded-xl p-5 relative">
+                            <div class="absolute -top-3 left-4 bg-amber-500 text-white text-xs font-bold px-2 py-1 rounded shadow-sm">
+                                ALTERNATIVE
+                            </div>
+                            <h4 class="font-bold text-stone-800 text-lg mt-2">${comp.alt.model}</h4>
+                            <p class="text-stone-600 font-mono text-sm mb-3 font-bold">${comp.alt.price}</p>
+                            <p class="text-sm text-stone-500 leading-relaxed">${comp.alt.desc}</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-auto bg-stone-100 p-4 rounded-lg border-l-4 border-stone-400">
+                        <h5 class="text-xs font-bold text-stone-500 uppercase tracking-wider mb-1">Expert Analysis</h5>
+                        <p class="text-stone-700 italic">"${comp.comment}"</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- GPU View Logic ---
+        function updateGPUView(model) {
+            const container = document.getElementById('gpu-content');
+            const btn3060 = document.getElementById('btn-3060');
+            const btn4060 = document.getElementById('btn-4060');
+
+            if (model === '3060') {
+                // Style buttons
+                btn3060.className = "px-4 py-2 rounded-lg bg-sky-600 text-white font-medium shadow-md transform scale-105 transition";
+                btn4060.className = "px-4 py-2 rounded-lg bg-stone-700 text-stone-400 font-medium hover:bg-stone-600 transition opacity-75";
+                
+                // Content
+                container.innerHTML = `
+                    <h4 class="text-sky-400 font-bold text-xl mb-2">RTX 3060 (12 GB)</h4>
+                    <p class="text-stone-300 mb-4 text-sm">The "Old Reliable" for researchers.</p>
+                    <ul class="space-y-3">
+                        <li class="flex items-start">
+                            <i class="fa-solid fa-check text-green-500 mt-1 mr-2"></i>
+                            <span><strong>12GB VRAM:</strong> Allows larger batch sizes and more complex models than the 8GB 4060. This is the #1 priority.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fa-solid fa-check text-green-500 mt-1 mr-2"></i>
+                            <span><strong>Availability:</strong> Actually in stock in local markets (unlike 4060).</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fa-solid fa-minus text-stone-500 mt-1 mr-2"></i>
+                            <span class="text-stone-400"><strong>Downside:</strong> Older generation, slightly higher power draw per frame (but irrelevant for training).</span>
+                        </li>
+                    </ul>
+                `;
+            } else {
+                // Style buttons
+                btn4060.className = "px-4 py-2 rounded-lg bg-sky-600 text-white font-medium shadow-md transform scale-105 transition";
+                btn3060.className = "px-4 py-2 rounded-lg bg-stone-700 text-stone-400 font-medium hover:bg-stone-600 transition opacity-75";
+
+                // Content
+                container.innerHTML = `
+                    <h4 class="text-sky-400 font-bold text-xl mb-2">RTX 4060 (8 GB)</h4>
+                    <p class="text-stone-300 mb-4 text-sm">Newer, Faster, but Smaller.</p>
+                    <ul class="space-y-3">
+                        <li class="flex items-start">
+                            <i class="fa-solid fa-check text-green-500 mt-1 mr-2"></i>
+                            <span><strong>Architecture:</strong> Ada Lovelace architecture is more efficient and powerful for gaming.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fa-solid fa-xmark text-red-500 mt-1 mr-2"></i>
+                            <span><strong>8GB VRAM Limit:</strong> A significant bottleneck for ML. You will hit "Out of Memory" errors sooner.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fa-solid fa-minus text-stone-500 mt-1 mr-2"></i>
+                            <span class="text-stone-400"><strong>Availability:</strong> Often backordered or priced poorly.</span>
+                        </li>
+                    </ul>
+                `;
+            }
+        }
+
+        // --- Budget Chart Logic ---
+        function setBudgetMode(mode) {
+            currentBudgetMode = mode;
+            
+            // Button Styles
+            const lowBtn = document.getElementById('budget-low-btn');
+            const highBtn = document.getElementById('budget-high-btn');
+            
+            if(mode === 'low') {
+                lowBtn.className = "px-4 py-1.5 rounded-md text-sm font-medium transition-all shadow-sm bg-white text-stone-800 ring-1 ring-stone-200";
+                highBtn.className = "px-4 py-1.5 rounded-md text-sm font-medium transition-all text-stone-500 hover:text-stone-700";
+            } else {
+                highBtn.className = "px-4 py-1.5 rounded-md text-sm font-medium transition-all shadow-sm bg-white text-stone-800 ring-1 ring-stone-200";
+                lowBtn.className = "px-4 py-1.5 rounded-md text-sm font-medium transition-all text-stone-500 hover:text-stone-700";
+            }
+
+            updateChart();
+            updateTotalDisplay();
+        }
+
+        function initBudgetChart() {
+            const ctx = document.getElementById('budgetChart').getContext('2d');
+            
+            budgetChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: budgetData.labels,
+                    datasets: [{
+                        data: budgetData.low,
+                        backgroundColor: [
+                            '#3b82f6', // CPU - Blue
+                            '#94a3b8', // Cooler - Slate
+                            '#64748b', // Mobo - Dark Slate
+                            '#eab308', // RAM - Yellow (Priority)
+                            '#0ea5e9', // GPU - Sky (Highest Cost usually)
+                            '#10b981', // SSD - Emerald
+                            '#f97316', // PSU - Orange
+                            '#d6d3d1'  // Case - Stone
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 10,
+                                font: { size: 11 }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += new Intl.NumberFormat('en-EG', { style: 'currency', currency: 'EGP' }).format(context.parsed);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChart() {
+            const newData = currentBudgetMode === 'low' ? budgetData.low : budgetData.high;
+            budgetChartInstance.data.datasets[0].data = newData;
+            budgetChartInstance.update();
+        }
+
+        function updateTotalDisplay() {
+            const data = currentBudgetMode === 'low' ? budgetData.low : budgetData.high;
+            const total = data.reduce((a, b) => a + b, 0);
+            
+            const displayEl = document.getElementById('total-price-display');
+            const barEl = document.getElementById('price-bar');
+
+            // Format Currency
+            displayEl.innerText = "~" + total.toLocaleString() + " EGP";
+            
+            // Animate trigger for visual effect
+            displayEl.classList.remove('fade-in');
+            void displayEl.offsetWidth; // trigger reflow
+            displayEl.classList.add('fade-in');
+
+            // Simple visualization of bar filling up relative to max budget (approx 60k)
+            const percentage = Math.min((total / 60000) * 100, 100);
+            barEl.style.width = percentage + "%";
+            
+            if (currentBudgetMode === 'high') {
+                barEl.classList.remove('bg-sky-500');
+                barEl.classList.add('bg-amber-500');
+            } else {
+                barEl.classList.add('bg-sky-500');
+                barEl.classList.remove('bg-amber-500');
+            }
+        }
+
+    </script>
+</body>
+</html>
